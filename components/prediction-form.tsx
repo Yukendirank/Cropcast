@@ -15,6 +15,7 @@ import { PredictionResults } from "./prediction-results"
 import { transformFormDataToAPI, type PredictionResponse } from "@/lib/gemini-api"
 import { LocationDataEntry } from "./location-data-entry"
 import { auth } from "@/lib/auth"
+import { savePredictionToHistory } from "@/lib/prediction-history"
 
 interface PredictionData {
   rainfall: string
@@ -109,13 +110,11 @@ export function PredictionForm() {
 
       const result: PredictionResponse = await response.json()
       setPrediction(result)
+      savePredictionToHistory(formData, result)
 
       // If user is not authenticated, show save prompt
       if (!isAuthenticated) {
         setShowSavePrompt(true)
-      } else {
-        // TODO: Save prediction to backend for authenticated users
-        console.log("[v0] Saving prediction for authenticated user:", result)
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred"

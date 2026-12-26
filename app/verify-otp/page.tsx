@@ -39,8 +39,8 @@ export default function VerifyOtpPage() {
       } else {
         setError(data.message || "Invalid verification code");
       }
-    } catch {
-      setError("Server error. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error. Please try again.");
     }
 
     setLoading(false);
@@ -60,8 +60,8 @@ export default function VerifyOtpPage() {
       } else {
         setError(data.message || "Failed to resend code");
       }
-    } catch {
-      setError("Server error. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error. Please try again.");
     }
 
     setResendLoading(false);

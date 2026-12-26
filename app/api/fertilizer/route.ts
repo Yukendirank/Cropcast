@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { GoogleGenAI } from "@google/genai"
+import { getGeminiApiKey, geminiUnavailableResponse } from "@/lib/gemini-server"
 
 export interface FertilizerInput {
   cropName: string
@@ -17,9 +18,9 @@ export interface FertilizerInput {
 }
 
 export async function POST(request: NextRequest) {
-  const GEMINI_KEY = process.env.GOOGLE_GEMINI_API_KEY
+  const GEMINI_KEY = getGeminiApiKey()
   if (!GEMINI_KEY) {
-    return NextResponse.json({ error: "Missing GOOGLE_GEMINI_API_KEY" }, { status: 500 })
+    return geminiUnavailableResponse(new Error("Missing GOOGLE_GEMINI_API_KEY"), "Fertilizer suggestion")
   }
 
   const ai = new GoogleGenAI({
@@ -77,8 +78,6 @@ Example response:
     const suggestion = JSON.parse(jsonMatch[0])
     return NextResponse.json({ suggestion })
   } catch (err) {
-    console.error("Fertilizer suggestion error:", err)
-    const message = err instanceof Error ? err.message : "Unknown error"
-    return NextResponse.json({ error: `Failed to generate suggestion: ${message}` }, { status: 500 })
+    return geminiUnavailableResponse(err, "Fertilizer suggestion")
   }
 }

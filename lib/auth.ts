@@ -1,4 +1,26 @@
-const BASE_URL = "http://localhost:5000/api/Auth";
+// The auth backend is a separate .NET API. In production set
+// NEXT_PUBLIC_AUTH_API_URL to its deployed URL, e.g.
+// https://your-auth-api.example.com/api/Auth
+// (localhost only works while running the backend on your own machine).
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_AUTH_API_URL ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:5000/api/Auth" : "")
+).replace(/\/$/, "");
+
+async function authFetch(path: string, init?: RequestInit) {
+  if (!BASE_URL) {
+    throw new Error(
+      "Authentication is not configured on this deployment. Please contact the site owner."
+    );
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, init);
+  } catch {
+    throw new Error("Could not reach the authentication server. Please try again later.");
+  }
+  return res.json().catch(() => ({}));
+}
 
 // Storage utilities
 export const auth = {
@@ -54,38 +76,38 @@ export async function register(data: {
   password: string;
   location: string;
 }) {
-  const res = await fetch(`${BASE_URL}/register`, {
+  const res = await authFetch("/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 
-  return res.json();
+  return res;
 }
 
 export async function login(data: {
   email: string;
   password: string;
 }) {
-  const res = await fetch(`${BASE_URL}/login`, {
+  const res = await authFetch("/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   });
 
-  return res.json();
+  return res;
 }
 
 export async function getProfile() {
   const token = localStorage.getItem("token");
 
-  const res = await fetch(`${BASE_URL}/profile`, {
+  const res = await authFetch("/profile", {
     headers: {
       Authorization: `Bearer ${token}`,
     },
   });
 
-  return res.json();
+  return res;
 }
 
 export async function updateProfile(data: {
@@ -95,7 +117,7 @@ export async function updateProfile(data: {
 }) {
   const token = localStorage.getItem("token");
 
-  const res = await fetch(`${BASE_URL}/profile`, {
+  const res = await authFetch("/profile", {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
@@ -104,36 +126,36 @@ export async function updateProfile(data: {
     body: JSON.stringify(data),
   });
 
-  return res.json();
+  return res;
 }
 
 // Password reset flow
 export async function forgotPassword(email: string) {
-  const res = await fetch(`${BASE_URL}/forgot-password`, {
+  const res = await authFetch("/forgot-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email }),
   });
 
-  return res.json();
+  return res;
 }
 
 export async function verifyOtp(email: string, otp: string) {
-  const res = await fetch(`${BASE_URL}/verify-otp`, {
+  const res = await authFetch("/verify-otp", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, otp }),
   });
 
-  return res.json();
+  return res;
 }
 
 export async function resetPassword(email: string, otp: string, newPassword: string) {
-  const res = await fetch(`${BASE_URL}/reset-password`, {
+  const res = await authFetch("/reset-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, otp, newPassword }),
   });
 
-  return res.json();
+  return res;
 }

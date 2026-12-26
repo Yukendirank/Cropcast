@@ -32,8 +32,8 @@ export default function ForgotPasswordPage() {
       } else {
         setError(data.message || "Failed to initiate password reset");
       }
-    } catch {
-      setError("Server error. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error. Please try again.");
     }
 
     setLoading(false);

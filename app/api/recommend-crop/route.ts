@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { GoogleGenAI } from "@google/genai"
+import { getGeminiApiKey, geminiUnavailableResponse } from "@/lib/gemini-server"
 
-const GEMINI_KEY = process.env.GOOGLE_GEMINI_API_KEY
 
 export interface CropRecommendationInput {
   nitrogen: number
@@ -16,8 +16,9 @@ export interface CropRecommendationInput {
 }
 
 export async function POST(request: NextRequest) {
+  const GEMINI_KEY = getGeminiApiKey()
   if (!GEMINI_KEY) {
-    return NextResponse.json({ error: "Missing GOOGLE_GEMINI_API_KEY" }, { status: 500 })
+    return geminiUnavailableResponse(new Error("Missing GOOGLE_GEMINI_API_KEY"), "Crop recommendation")
   }
 
   const ai = new GoogleGenAI({
@@ -82,8 +83,6 @@ Return ONLY the JSON array starting with [ and ending with ]. Nothing else.`
 
     return NextResponse.json({ recommendations })
   } catch (err) {
-    console.error("Crop recommendation error:", err)
-    const message = err instanceof Error ? err.message : "Unknown error"
-    return NextResponse.json({ error: `Failed to generate recommendations: ${message}` }, { status: 500 })
+    return geminiUnavailableResponse(err, "Crop recommendation")
   }
 }

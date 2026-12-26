@@ -1,13 +1,12 @@
 import { GoogleGenAI } from "@google/genai"
 
-const apiKey = process.env.GOOGLE_GEMINI_API_KEY
-if (!apiKey) {
-  console.warn("Warning: GOOGLE_GEMINI_API_KEY is not set. Gemini predictions will fail.")
+function createGeminiClient() {
+  const apiKey = process.env.GOOGLE_GEMINI_API_KEY || process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    throw new Error("GOOGLE_GEMINI_API_KEY is not set")
+  }
+  return new GoogleGenAI({ apiKey })
 }
-
-const ai = new GoogleGenAI({
-  apiKey: apiKey || "",
-})
 
 export interface CropData {
   rainfall: number
@@ -78,7 +77,7 @@ Provide ONLY the JSON response, no additional text or explanation.`
   async predictYield(data: CropData): Promise<PredictionResponse> {
     try {
       const prompt = this.createPrompt(data)
-      const response = await ai.models.generateContent({
+      const response = await createGeminiClient().models.generateContent({
         model: "gemini-2.5-flash",
         contents: prompt,
       })

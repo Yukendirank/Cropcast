@@ -1,9 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-const OWM_API_KEY = process.env.OPENWEATHER_API_KEY || "20d3e2866bcce3455d318761421bf94a"
+const OWM_API_KEY = process.env.OPENWEATHER_API_KEY || process.env.OPENWEATHERMAP_API_KEY
 const BASE = "https://api.openweathermap.org/data/2.5"
 
 export async function GET(request: NextRequest) {
+  if (!OWM_API_KEY) {
+    return NextResponse.json({ error: "Weather service is not configured" }, { status: 503 })
+  }
   const { searchParams } = new URL(request.url)
   const city = searchParams.get("city")
   const lat  = searchParams.get("lat")

@@ -31,8 +31,8 @@ export default function SignInPage() {
       } else {
         setError(data.message || "Invalid credentials");
       }
-    } catch {
-      setError("Server error. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Server error. Please try again.");
     }
 
     setLoading(false);

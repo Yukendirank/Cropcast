@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { GoogleGenAI } from "@google/genai"
+import { getGeminiApiKey, geminiUnavailableResponse } from "@/lib/gemini-server"
 
 interface ChatMessage {
   role: 'user' | 'assistant' | string
@@ -7,9 +8,9 @@ interface ChatMessage {
 }
 
 export async function POST(req: Request) {
-  const apiKey = process.env.GOOGLE_GEMINI_API_KEY
+  const apiKey = getGeminiApiKey()
   if (!apiKey) {
-    return NextResponse.json({ error: "Missing GOOGLE_GEMINI_API_KEY" }, { status: 500 })
+    return geminiUnavailableResponse(new Error("Missing GOOGLE_GEMINI_API_KEY"), "Chatbot")
   }
 
   const ai = new GoogleGenAI({ apiKey })
@@ -48,8 +49,6 @@ Assistant:`
 
     return NextResponse.json({ reply })
   } catch (error) {
-    console.error("Chatbot error:", error)
-    const message = error instanceof Error ? error.message : "Unknown error"
-    return NextResponse.json({ error: `Failed to generate reply: ${message}` }, { status: 500 })
+    return geminiUnavailableResponse(error, "Chatbot")
   }
 }

@@ -142,19 +142,17 @@ export default function RecommendCropPage() {
       const place = [state, country].filter(Boolean).join(', ')
       if (place) setForm(prev => ({ ...prev, location: place }))
 
-      // Also fetch weather from OWM if key is available
-      const owmKey = process.env.NEXT_PUBLIC_OWM_API_KEY || '20d3e2866bcce3455d318761421bf94a'
-      if (owmKey) {
-        const wr = await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&appid=${owmKey}&units=metric`)
-        const wx = await wr.json()
-        if (wx.main) {
-          setForm(prev => ({
-            ...prev,
-            location: place,
-            temperature: Math.round(wx.main.temp).toString(),
-            humidity: Math.round(wx.main.humidity).toString(),
-          }))
-        }
+      // Fetch weather through our own API route so the OpenWeather key
+      // stays on the server and is never exposed to the browser.
+      const wr = await fetch(`/api/weather?lat=${latitude}&lon=${longitude}`)
+      const wx = await wr.json()
+      if (wx.current?.main) {
+        setForm(prev => ({
+          ...prev,
+          location: place,
+          temperature: Math.round(wx.current.main.temp).toString(),
+          humidity: Math.round(wx.current.main.humidity).toString(),
+        }))
       }
     } catch {
       setError('Could not detect location. Please enter it manually.')
