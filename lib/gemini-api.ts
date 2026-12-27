@@ -78,7 +78,7 @@ Provide ONLY the JSON response, no additional text or explanation.`
     try {
       const prompt = this.createPrompt(data)
       const response = await createGeminiClient().models.generateContent({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         contents: prompt,
       })
       const responseText = response.text!

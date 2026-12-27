@@ -61,7 +61,7 @@ TASK: Return ONLY a valid JSON array with exactly 5 crops. No markdown, no code 
 Return ONLY the JSON array starting with [ and ending with ]. Nothing else.`
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: prompt,
     })
 
