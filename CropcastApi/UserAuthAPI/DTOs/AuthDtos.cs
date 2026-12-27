@@ -44,10 +44,21 @@ public class ForgotPasswordDto
     public string Email { get; set; } = string.Empty;
 }
 
+public class VerifyOtpDto
+{
+    [Required(ErrorMessage = "Email is required.")]
+    [EmailAddress(ErrorMessage = "Invalid email format.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "OTP is required.")]
+    public string Otp { get; set; } = string.Empty;
+}
+
 public class ResetPasswordDto
 {
-    [Required(ErrorMessage = "Token is required.")]
-    public string Token { get; set; } = string.Empty;
+    public string? Token { get; set; }
+
+    public string? Otp { get; set; }
 
     [Required(ErrorMessage = "Email is required.")]
     [EmailAddress(ErrorMessage = "Invalid email format.")]

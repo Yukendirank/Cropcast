@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: cropcast-auth-api
+    runtime: docker
+    plan: free
+    rootDir: CropcastApi/UserAuthAPI
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: DATABASE_URL
+        sync: false
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: CropCast
+      - key: Jwt__Audience
+        value: CropCastUsers
+      - key: App__BaseUrl
+        value: https://cropcast-ten.vercel.app
+      - key: Email__Host
+        value: smtp.gmail.com
+      - key: Email__Port
+        value: "587"
+      - key: Email__Username
+        sync: false
+      - key: Email__Password
+        sync: false
+      - key: Email__From
+        sync: false

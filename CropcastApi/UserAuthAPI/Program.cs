@@ -11,8 +11,36 @@ using UserAuthAPI.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ── Database ──────────────────────────────────────────────────────────────────
+// Production (Render + Neon): set DATABASE_URL to the Neon Postgres URI.
+// Local development can keep using SQL Server via ConnectionStrings:DefaultConnection.
+var databaseUrl = builder.Configuration["DATABASE_URL"];
+var connectionString = !string.IsNullOrWhiteSpace(databaseUrl)
+    ? ConvertPostgresUrl(databaseUrl)
+    : builder.Configuration.GetConnectionString("DefaultConnection");
+var usePostgres = !string.IsNullOrWhiteSpace(databaseUrl)
+    || (connectionString?.Contains("Host=", StringComparison.OrdinalIgnoreCase) ?? false);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (usePostgres)
+        options.UseNpgsql(connectionString);
+    else
+        options.UseSqlServer(connectionString);
+});
+
+static string ConvertPostgresUrl(string url)
+{
+    if (!url.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
+        && !url.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+        return url;
+    var uri = new Uri(url);
+    var userInfo = uri.UserInfo.Split(':', 2);
+    var username = Uri.UnescapeDataString(userInfo[0]);
+    var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
+    var database = uri.AbsolutePath.TrimStart('/');
+    var port = uri.Port > 0 ? uri.Port : 5432;
+    return $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};SSL Mode=Require;Trust Server Certificate=true";
+}
 
 // ── Application Services ──────────────────────────────────────────────────────
 builder.Services.AddScoped<IAuthService,  AuthService>();
@@ -139,12 +167,19 @@ app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 // ── Auto-migrate on startup ───────────────────────────────────────────────────
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.Migrate();
+    if (usePostgres)
+        db.Database.EnsureCreated();
+    else
+        db.Database.Migrate();
 }
 
+var port = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(port))
+    app.Urls.Add($"http://0.0.0.0:{port}");
 app.Run();

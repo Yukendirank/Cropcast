@@ -72,6 +72,19 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
+    // ── POST /api/Auth/verify-otp ─────────────────────────────────────────────
+    [HttpPost("verify-otp")]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(typeof(ApiErrorDto), 400)]
+    public async Task<IActionResult> VerifyOtp([FromBody] VerifyOtpDto dto)
+    {
+        if (!ModelState.IsValid)
+            return BadRequest(new ApiErrorDto { Message = "Validation failed." });
+
+        await _authService.VerifyOtpAsync(dto);
+        return Ok(new { message = "OTP verified successfully." });
+    }
+
     // ── POST /api/Auth/reset-password ─────────────────────────────────────────
     /// <summary>Reset password using the token from the email (or devResetToken)</summary>
     /// <response code="200">Password reset successfully</response>

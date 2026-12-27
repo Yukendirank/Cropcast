@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using UserAuthAPI.Data;
 using UserAuthAPI.DTOs;
@@ -11,6 +12,7 @@ public interface IAuthService
     Task<AuthResponseDto>          RegisterAsync(RegisterDto dto);
     Task<AuthResponseDto>          LoginAsync(LoginDto dto);
     Task<ForgotPasswordResponseDto> ForgotPasswordAsync(ForgotPasswordDto dto);
+    Task                           VerifyOtpAsync(VerifyOtpDto dto);
     Task                           ResetPasswordAsync(ResetPasswordDto dto);
     Task<UserResponseDto>          GetProfileAsync(int userId);
     Task<UserResponseDto>          UpdateProfileAsync(int userId, UpdateProfileDto dto);
@@ -101,7 +103,7 @@ public class AuthService : IAuthService
             };
         }
 
-        user.PasswordResetToken       = Guid.NewGuid().ToString("N");
+        user.PasswordResetToken       = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         user.PasswordResetTokenExpiry = DateTime.UtcNow.AddHours(1);
         await _db.SaveChangesAsync();
 
@@ -117,9 +119,21 @@ public class AuthService : IAuthService
 
         return new ForgotPasswordResponseDto
         {
-            Message       = "If this email is registered, you will receive a reset link shortly.",
-            DevResetToken = user.PasswordResetToken   // Remove in production
+            Message = "If this email is registered, you will receive a reset code shortly."
         };
+    }
+
+    // ── Verify OTP ────────────────────────────────────────────────────────────
+    public async Task VerifyOtpAsync(VerifyOtpDto dto)
+    {
+        var emailLower = dto.Email.ToLower().Trim();
+        var user = await _db.Users.FirstOrDefaultAsync(u =>
+            u.Email                   == emailLower &&
+            u.PasswordResetToken      == dto.Otp.Trim() &&
+            u.PasswordResetTokenExpiry > DateTime.UtcNow);
+
+        if (user == null)
+            throw new InvalidOperationException("OTP is invalid or has expired. Please request a new one.");
     }
 
     // ── Reset Password ────────────────────────────────────────────────────────
@@ -129,7 +143,7 @@ public class AuthService : IAuthService
 
         var user = await _db.Users.FirstOrDefaultAsync(u =>
             u.Email                   == emailLower         &&
-            u.PasswordResetToken      == dto.Token          &&
+            u.PasswordResetToken      == (dto.Otp ?? dto.Token) &&
             u.PasswordResetTokenExpiry > DateTime.UtcNow);
 
         if (user == null)

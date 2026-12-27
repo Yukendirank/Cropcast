@@ -21,8 +21,7 @@ public class EmailService : IEmailService
 
     public async Task SendPasswordResetEmailAsync(string toEmail, string resetToken)
     {
-        var baseUrl   = _config["App:BaseUrl"] ?? "http://localhost:3000";
-        var resetLink = $"{baseUrl}/reset-password?token={resetToken}&email={Uri.EscapeDataString(toEmail)}";
+        var resetCode = resetToken;
 
         // ── DEV MODE: no SMTP configured → print to console ───────────────────
         var smtpHost     = _config["Email:Host"];
@@ -38,14 +37,13 @@ public class EmailService : IEmailService
 
         if (smtpNotConfigured)
         {
-            _logger.LogWarning("SMTP not configured. Printing reset link to console (DEV MODE).");
+            _logger.LogWarning("SMTP not configured. Printing reset code to console (DEV MODE).");
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("╔══════════════════════════════════════════════════╗");
-            Console.WriteLine("║      PASSWORD RESET LINK  (DEV MODE)             ║");
+            Console.WriteLine("║      PASSWORD RESET CODE  (DEV MODE)             ║");
             Console.WriteLine("╠══════════════════════════════════════════════════╣");
             Console.WriteLine($"║  To:    {toEmail}");
-            Console.WriteLine($"║  Token: {resetToken}");
-            Console.WriteLine($"║  Link:  {resetLink}");
+            Console.WriteLine($"║  Code:  {resetCode}");
             Console.WriteLine("╚══════════════════════════════════════════════════╝");
             Console.ResetColor();
             return;
@@ -55,7 +53,7 @@ public class EmailService : IEmailService
         var email = new MimeMessage();
         email.From.Add(MailboxAddress.Parse(_config["Email:From"]));
         email.To.Add(MailboxAddress.Parse(toEmail));
-        email.Subject = "Password Reset Request";
+        email.Subject = "Your CropCast password reset code";
 
         var bodyBuilder = new BodyBuilder
         {
@@ -65,12 +63,9 @@ public class EmailService : IEmailService
 <body style='font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;'>
   <h2 style='color: #333;'>Password Reset Request</h2>
   <p>You requested a password reset for your account.</p>
-  <p>Click the button below to reset your password. This link expires in <strong>1 hour</strong>.</p>
-  <a href='{resetLink}'
-     style='display:inline-block;padding:12px 24px;background:#4F46E5;color:#fff;
-            text-decoration:none;border-radius:6px;font-weight:bold;'>
-    Reset Password
-  </a>
+  <p>Your 6-digit reset code is:</p>
+  <p style='font-size:32px;font-weight:bold;letter-spacing:6px;'>{resetCode}</p>
+  <p>This code expires in <strong>1 hour</strong>.</p>
   <p style='color:#888;font-size:12px;margin-top:24px;'>
     If you did not request this, please ignore this email. Your password will not change.
   </p>
