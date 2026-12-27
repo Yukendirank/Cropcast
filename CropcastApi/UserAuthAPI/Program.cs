@@ -11,35 +11,38 @@ using UserAuthAPI.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ── Database ──────────────────────────────────────────────────────────────────
-// Production (Render + Neon): set DATABASE_URL to the Neon Postgres URI.
+// Production (Render + TiDB Cloud MySQL-compatible): set DATABASE_URL to the
+// mysql:// connection URI, or ConnectionStrings:DefaultConnection to a MySQL
+// connection string (Server=...;Port=4000;Database=...;User=...;Password=...;SslMode=Required).
 // Local development can keep using SQL Server via ConnectionStrings:DefaultConnection.
 var databaseUrl = builder.Configuration["DATABASE_URL"];
 var connectionString = !string.IsNullOrWhiteSpace(databaseUrl)
-    ? ConvertPostgresUrl(databaseUrl)
+    ? ConvertMySqlUrl(databaseUrl)
     : builder.Configuration.GetConnectionString("DefaultConnection");
-var usePostgres = !string.IsNullOrWhiteSpace(databaseUrl)
-    || (connectionString?.Contains("Host=", StringComparison.OrdinalIgnoreCase) ?? false);
+var useMySql = !string.IsNullOrWhiteSpace(databaseUrl)
+    || (connectionString?.Contains("Server=", StringComparison.OrdinalIgnoreCase) ?? false)
+       && !(connectionString?.Contains("Trusted_Connection", StringComparison.OrdinalIgnoreCase) ?? false)
+       && !(connectionString?.Contains("Initial Catalog", StringComparison.OrdinalIgnoreCase) ?? false);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
-    if (usePostgres)
-        options.UseNpgsql(connectionString);
+    if (useMySql)
+        options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 36)));
     else
         options.UseSqlServer(connectionString);
 });
 
-static string ConvertPostgresUrl(string url)
+static string ConvertMySqlUrl(string url)
 {
-    if (!url.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase)
-        && !url.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    if (!url.StartsWith("mysql://", StringComparison.OrdinalIgnoreCase))
         return url;
     var uri = new Uri(url);
     var userInfo = uri.UserInfo.Split(':', 2);
     var username = Uri.UnescapeDataString(userInfo[0]);
     var password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty;
     var database = uri.AbsolutePath.TrimStart('/');
-    var port = uri.Port > 0 ? uri.Port : 5432;
-    return $"Host={uri.Host};Port={port};Database={database};Username={username};Password={password};SSL Mode=Require;Trust Server Certificate=true";
+    var port = uri.Port > 0 ? uri.Port : 3306;
+    return $"Server={uri.Host};Port={port};Database={database};User={username};Password={password};SslMode=Required";
 }
 
 // ── Application Services ──────────────────────────────────────────────────────
@@ -173,7 +176,7 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    if (usePostgres)
+    if (useMySql)
         db.Database.EnsureCreated();
     else
         db.Database.Migrate();
