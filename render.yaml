@@ -9,7 +9,7 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
-      - key: DATABASE_URL
+      - key: ConnectionStrings__DefaultConnection
         sync: false
       - key: Jwt__Key
         generateValue: true
